@@ -2,6 +2,27 @@
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
+## Deploy to Cloudflare Workers
+
+This application deploys as the `sudoku-game` Worker, not as a static Pages site. Its build generates `dist/server/wrangler.json`; production deployments must use a real D1 database ID rather than the placeholder used for local preview.
+
+1. Create a D1 database named `site-creator-d1` in Cloudflare, or use an existing database. Copy its database UUID.
+2. Set `CLOUDFLARE_D1_DATABASE_ID` to that UUID in the build environment. This is a resource identifier, not a secret. The value is embedded in the generated Worker configuration.
+3. Configure Cloudflare Workers Builds for this repository and production branch:
+   - Build command: `npm run build`
+   - Deploy command: `npm run deploy:worker`
+   - Build variable: `CLOUDFLARE_D1_DATABASE_ID=<your D1 database UUID>`
+4. Apply the initial production schema once:
+
+   ```sh
+   npx wrangler d1 execute site-creator-d1 --remote --file drizzle/0000_rapid_nova.sql
+   ```
+
+   Run this from an authenticated Wrangler session. Do not reapply the migration after the `cells` table has been created.
+5. Test the generated `workers.dev` URL, then add your domain under the Worker’s **Settings → Domains & Routes → Custom Domain**.
+
+For a local deploy, authenticate Wrangler first and run `CLOUDFLARE_D1_DATABASE_ID=<your D1 database UUID> npm run deploy`. The command builds and checks the generated D1 binding before invoking Wrangler. In Workers Builds, the build and deploy commands are separate; `deploy:worker` refuses to publish if the generated config still contains the local placeholder.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`
